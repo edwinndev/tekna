@@ -10,7 +10,9 @@ deploy:
   script:
     - echo "Starting automated deployment for Tekna API..."
     - docker compose version
-    - docker compose up -d --build --remove-orphans
+    - docker compose up -d --build --remove-orphans --wait --wait-timeout 120
     - echo "Checking service health and status..."
     - docker compose ps
     - docker image prune -f
+  after_script:
+    - docker compose logs --tail=60 tekna-api || true
