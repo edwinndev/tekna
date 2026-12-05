@@ -1,15 +1,45 @@
+# Version control & CI
 .git
 .gitignore
 .gitattributes
+.github
+.gitlab-ci.yml
+
+# IDE & OS artifacts
 .idea
 .vscode
+*.iml
+.classpath
+.project
+.settings
+.DS_Store
+Thumbs.db
+
+# Build outputs & local Maven wrapper
 target
-*.log
 .mvn
 mvnw
 mvnw.cmd
+*.log
+
+# Documentation, diagrams & media
+docs
+*.drawio
 *.md
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.mp4
+*.zip
+
+# Docker & local environment files
+Dockerfile
+Dockerfile.*
+.dockerignore
 docker-compose*.yml
-.gitlab-ci.yml
 .env
 .env.*
+
+# Unit tests (skipped during production Docker build)
+src/test
