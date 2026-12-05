@@ -14,6 +14,8 @@ public class ProductOutput {
     private UUID id;
     private UUID categoryId;
     private String categoryName;
+    private UUID brandId;
+    private String brandName;
     private String sku;
     private String name;
     private String description;

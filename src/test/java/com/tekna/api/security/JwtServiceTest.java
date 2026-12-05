@@ -34,10 +34,14 @@ class JwtServiceTest {
         jwtService = new JwtService();
         jwtService.init();
 
+        Role adminRole = new Role();
+        adminRole.setId(UUID.randomUUID());
+        adminRole.setName("ADMIN");
+
         user = new User();
         user.setId(UUID.randomUUID());
         user.setUsername("nimbususer@tekna.com");
-        user.setRole(Role.ADMIN);
+        user.setRole(adminRole);
         user.setIsActive(true);
     }
 
@@ -50,7 +54,7 @@ class JwtServiceTest {
         assertThat(jwtService.validateToken(token)).isTrue();
         assertThat(jwtService.getUsernameFromToken(token)).isEqualTo("nimbususer@tekna.com");
         assertThat(jwtService.getUserIdFromToken(token)).isEqualTo(user.getId());
-        assertThat(jwtService.getRoleFromToken(token)).isEqualTo(Role.ADMIN.name());
+        assertThat(jwtService.getRoleFromToken(token)).isEqualTo("ADMIN");
         assertThat(jwtService.getExpirationSeconds()).isEqualTo(3600L);
         assertThat(jwtService.getRefreshTokenExpirationSeconds()).isEqualTo(604800L);
     }

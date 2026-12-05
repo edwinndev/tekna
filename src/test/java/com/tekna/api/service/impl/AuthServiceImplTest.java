@@ -13,6 +13,7 @@ import com.tekna.api.entity.Role;
 import com.tekna.api.entity.User;
 import com.tekna.api.mapper.UserMapper;
 import com.tekna.api.repository.RefreshTokenRepository;
+import com.tekna.api.repository.RoleRepository;
 import com.tekna.api.repository.UserRepository;
 import com.tekna.api.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,6 +43,9 @@ class AuthServiceImplTest {
     private UserRepository userRepository;
 
     @Mock
+    private RoleRepository roleRepository;
+
+    @Mock
     private RefreshTokenRepository refreshTokenRepository;
 
     @Mock
@@ -57,6 +61,7 @@ class AuthServiceImplTest {
     private AuthServiceImpl authService;
 
     private UUID userId;
+    private Role userRole;
     private User user;
     private UserOutput userOutput;
 
@@ -64,17 +69,23 @@ class AuthServiceImplTest {
     void setUp() {
         userId = UUID.randomUUID();
 
+        userRole = new Role();
+        userRole.setId(UUID.randomUUID());
+        userRole.setName("AUDITOR");
+
         user = new User();
         user.setId(userId);
         user.setUsername("gamertest@tekna.com");
         user.setPassword("encoded_password");
-        user.setRole(Role.USER);
+        user.setRole(userRole);
         user.setIsActive(true);
 
         userOutput = new UserOutput();
         userOutput.setId(userId);
+        userOutput.setRoleId(userRole.getId());
+        userOutput.setRoleName("AUDITOR");
+        userOutput.setRole("AUDITOR");
         userOutput.setUsername("gamertest@tekna.com");
-        userOutput.setRole(Role.USER);
         userOutput.setIsActive(true);
     }
 
@@ -158,6 +169,7 @@ class AuthServiceImplTest {
         input.setPassword("Secret123*");
 
         when(userRepository.existsByUsername("newgamer@tekna.com")).thenReturn(false);
+        when(roleRepository.findByNameIgnoreCase("AUDITOR")).thenReturn(Optional.of(userRole));
         when(userMapper.toEntity(input)).thenReturn(new User());
         when(passwordEncoder.encode("Secret123*")).thenReturn("encoded_secret");
         when(userRepository.save(any(User.class))).thenReturn(user);

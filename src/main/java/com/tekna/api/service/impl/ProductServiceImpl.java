@@ -8,9 +8,11 @@ import com.tekna.api.dto.CreateProductInput;
 import com.tekna.api.dto.ProductFilterInput;
 import com.tekna.api.dto.ProductOutput;
 import com.tekna.api.dto.UpdateProductInput;
+import com.tekna.api.entity.Brand;
 import com.tekna.api.entity.Category;
 import com.tekna.api.entity.Product;
 import com.tekna.api.mapper.ProductMapper;
+import com.tekna.api.repository.BrandRepository;
 import com.tekna.api.repository.CategoryRepository;
 import com.tekna.api.repository.ProductRepository;
 import com.tekna.api.security.UserContext;
@@ -37,6 +39,7 @@ public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
     private final CategoryRepository categoryRepository;
+    private final BrandRepository brandRepository;
     private final ProductMapper productMapper;
 
     @Override
@@ -56,6 +59,12 @@ public class ProductServiceImpl implements ProductService {
             Category category = categoryRepository.findById(input.getCategoryId())
                     .orElseThrow(() -> new NotFoundException("Category not found with id: " + input.getCategoryId()));
             product.setCategory(category);
+        }
+
+        if (input.getBrandId() != null) {
+            Brand brand = brandRepository.findById(input.getBrandId())
+                    .orElseThrow(() -> new NotFoundException("Brand not found with id: " + input.getBrandId()));
+            product.setBrand(brand);
         }
 
         Product savedProduct = productRepository.save(product);
@@ -84,6 +93,14 @@ public class ProductServiceImpl implements ProductService {
             product.setCategory(category);
         } else {
             product.setCategory(null);
+        }
+
+        if (input.getBrandId() != null) {
+            Brand brand = brandRepository.findById(input.getBrandId())
+                    .orElseThrow(() -> new NotFoundException("Brand not found with id: " + input.getBrandId()));
+            product.setBrand(brand);
+        } else {
+            product.setBrand(null);
         }
 
         Product updatedProduct = productRepository.save(product);

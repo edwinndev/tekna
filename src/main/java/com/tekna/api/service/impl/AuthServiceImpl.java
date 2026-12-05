@@ -13,6 +13,7 @@ import com.tekna.api.entity.Role;
 import com.tekna.api.entity.User;
 import com.tekna.api.mapper.UserMapper;
 import com.tekna.api.repository.RefreshTokenRepository;
+import com.tekna.api.repository.RoleRepository;
 import com.tekna.api.repository.UserRepository;
 import com.tekna.api.security.JwtService;
 import com.tekna.api.security.UserContext;
@@ -32,7 +33,10 @@ import java.util.UUID;
 @Transactional(readOnly = true)
 public class AuthServiceImpl implements AuthService {
 
+    private static final String DEFAULT_ROLE_NAME = "AUDITOR";
+
     private final UserRepository userRepository;
+    private final RoleRepository roleRepository;
     private final RefreshTokenRepository refreshTokenRepository;
     private final UserMapper userMapper;
     private final JwtService jwtService;
@@ -78,12 +82,15 @@ public class AuthServiceImpl implements AuthService {
             throw new BadRequestException("Username is already taken");
         }
 
+        Role defaultRole = roleRepository.findByNameIgnoreCase(DEFAULT_ROLE_NAME)
+                .orElseThrow(() -> new NotFoundException("Default role '" + DEFAULT_ROLE_NAME + "' not found"));
+
         UUID newUserId = UUID.randomUUID();
         User user = userMapper.toEntity(input);
         user.setId(newUserId);
         user.setUsername(username);
         user.setPassword(passwordEncoder.encode(input.getPassword()));
-        user.setRole(Role.USER);
+        user.setRole(defaultRole);
         user.setIsActive(true);
 
         UUID currentUserId = UserContext.getUserId();

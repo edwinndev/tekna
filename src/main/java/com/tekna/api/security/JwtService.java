@@ -59,10 +59,12 @@ public class JwtService {
         Instant now = Instant.now();
         Instant expiry = now.plusSeconds(ACCESS_TOKEN_EXPIRATION_SECONDS);
 
+        String roleName = user.getRole() != null ? user.getRole().getName() : "AUDITOR";
+
         JWTClaimsSet claimsSet = new JWTClaimsSet.Builder()
                 .subject(user.getId().toString())
                 .claim("username", user.getUsername())
-                .claim("role", user.getRole().name())
+                .claim("role", roleName)
                 .issueTime(Date.from(now))
                 .expirationTime(Date.from(expiry))
                 .build();

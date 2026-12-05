@@ -5,17 +5,24 @@ import com.tekna.api.common.exception.NotFoundException;
 import com.tekna.api.common.pagination.PageOutput;
 import com.tekna.api.common.pagination.SearchInput;
 import com.tekna.api.dto.CreateInventoryMovementInput;
+import com.tekna.api.dto.CreateStockMovementItemInput;
 import com.tekna.api.dto.InventoryMovementFilterInput;
 import com.tekna.api.dto.InventoryMovementOutput;
 import com.tekna.api.entity.InventoryMovement;
 import com.tekna.api.entity.MovementType;
 import com.tekna.api.entity.Product;
 import com.tekna.api.entity.Supplier;
+import com.tekna.api.entity.User;
+import com.tekna.api.entity.Warehouse;
 import com.tekna.api.mapper.InventoryMovementMapper;
 import com.tekna.api.repository.InventoryMovementRepository;
 import com.tekna.api.repository.ProductRepository;
 import com.tekna.api.repository.SupplierRepository;
+import com.tekna.api.repository.UserRepository;
+import com.tekna.api.repository.WarehouseRepository;
+import com.tekna.api.security.UserContext;
 import com.tekna.api.service.AlertService;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -53,6 +60,12 @@ class InventoryMovementServiceImplTest {
     private SupplierRepository supplierRepository;
 
     @Mock
+    private WarehouseRepository warehouseRepository;
+
+    @Mock
+    private UserRepository userRepository;
+
+    @Mock
     private InventoryMovementMapper movementMapper;
 
     @Mock
@@ -63,13 +76,20 @@ class InventoryMovementServiceImplTest {
 
     private UUID productId;
     private UUID supplierId;
+    private UUID warehouseId;
+    private UUID userId;
     private Product product;
     private Supplier supplier;
+    private Warehouse warehouse;
+    private User user;
 
     @BeforeEach
     void setUp() {
         productId = UUID.randomUUID();
         supplierId = UUID.randomUUID();
+        warehouseId = UUID.randomUUID();
+        userId = UUID.randomUUID();
+        UserContext.setUserId(userId);
 
         product = new Product();
         product.setId(productId);
@@ -82,28 +102,50 @@ class InventoryMovementServiceImplTest {
         supplier = new Supplier();
         supplier.setId(supplierId);
         supplier.setName("Logitech Distributor");
+
+        warehouse = new Warehouse();
+        warehouse.setId(warehouseId);
+        warehouse.setCode("ALM-CENTRAL");
+        warehouse.setName("Almacén central");
+
+        user = new User();
+        user.setId(userId);
+        user.setUsername("admin@tekna.com");
+    }
+
+    @AfterEach
+    void tearDown() {
+        UserContext.clear();
+    }
+
+    private CreateStockMovementItemInput buildItem(int quantity, BigDecimal unitPrice) {
+        CreateStockMovementItemInput item = new CreateStockMovementItemInput();
+        item.setProductId(productId);
+        item.setQuantity(quantity);
+        item.setUnitPrice(unitPrice);
+        return item;
     }
 
     @Test
-    @DisplayName("Should increase stock when an ENTRY movement is registered")
+    @DisplayName("Should increase stock when an ENTRY movement header with items is registered")
     void registerMovement_whenEntryMovement_shouldIncreaseStockSuccessfully() {
         CreateInventoryMovementInput input = new CreateInventoryMovementInput();
-        input.setProductId(productId);
         input.setSupplierId(supplierId);
+        input.setWarehouseId(warehouseId);
         input.setMovementType(MovementType.ENTRY);
-        input.setQuantity(5);
-        input.setUnitPrice(BigDecimal.valueOf(200.00));
         input.setDocumentNumber("F001-001");
         input.setReason("Purchase from distributor");
+        input.setItems(List.of(buildItem(5, BigDecimal.valueOf(200.00))));
 
         InventoryMovement movement = new InventoryMovement();
         InventoryMovement savedMovement = new InventoryMovement();
         InventoryMovementOutput expectedOutput = new InventoryMovementOutput();
-        expectedOutput.setNewStock(15);
         expectedOutput.setMovementType(MovementType.ENTRY);
 
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
         when(supplierRepository.findById(supplierId)).thenReturn(Optional.of(supplier));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(movementMapper.toEntity(input)).thenReturn(movement);
         when(movementRepository.save(movement)).thenReturn(savedMovement);
         when(movementMapper.toOutput(savedMovement)).thenReturn(expectedOutput);
@@ -112,6 +154,7 @@ class InventoryMovementServiceImplTest {
 
         assertThat(result).isNotNull();
         assertThat(product.getStock()).isEqualTo(15);
+        assertThat(movement.getItems()).hasSize(1);
         verify(productRepository).save(product);
         verify(movementRepository).save(movement);
     }
@@ -120,18 +163,19 @@ class InventoryMovementServiceImplTest {
     @DisplayName("Should decrease stock when an EXIT movement is registered with sufficient stock")
     void registerMovement_whenExitMovement_shouldDecreaseStockSuccessfully() {
         CreateInventoryMovementInput input = new CreateInventoryMovementInput();
-        input.setProductId(productId);
+        input.setWarehouseId(warehouseId);
         input.setMovementType(MovementType.EXIT);
-        input.setQuantity(4);
         input.setDocumentNumber("B001-002");
         input.setReason("Store sale");
+        input.setItems(List.of(buildItem(4, BigDecimal.valueOf(250.00))));
 
         InventoryMovement movement = new InventoryMovement();
         InventoryMovement savedMovement = new InventoryMovement();
         InventoryMovementOutput expectedOutput = new InventoryMovementOutput();
-        expectedOutput.setNewStock(6);
         expectedOutput.setMovementType(MovementType.EXIT);
 
+        when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
         when(movementMapper.toEntity(input)).thenReturn(movement);
         when(movementRepository.save(movement)).thenReturn(savedMovement);
@@ -149,10 +193,13 @@ class InventoryMovementServiceImplTest {
     @DisplayName("Should throw BadRequestException when EXIT movement exceeds current stock")
     void registerMovement_whenExitExceedsStock_shouldThrowBadRequestException() {
         CreateInventoryMovementInput input = new CreateInventoryMovementInput();
-        input.setProductId(productId);
+        input.setWarehouseId(warehouseId);
         input.setMovementType(MovementType.EXIT);
-        input.setQuantity(20);
+        input.setItems(List.of(buildItem(20, null)));
 
+        when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(movementMapper.toEntity(input)).thenReturn(new InventoryMovement());
         when(productRepository.findById(productId)).thenReturn(Optional.of(product));
 
         assertThatThrownBy(() -> movementService.registerMovement(input))
@@ -167,10 +214,13 @@ class InventoryMovementServiceImplTest {
     @DisplayName("Should throw NotFoundException when product is not found")
     void registerMovement_whenProductNotFound_shouldThrowNotFoundException() {
         CreateInventoryMovementInput input = new CreateInventoryMovementInput();
-        input.setProductId(productId);
+        input.setWarehouseId(warehouseId);
         input.setMovementType(MovementType.ENTRY);
-        input.setQuantity(5);
+        input.setItems(List.of(buildItem(5, null)));
 
+        when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
+        when(userRepository.findById(userId)).thenReturn(Optional.of(user));
+        when(movementMapper.toEntity(input)).thenReturn(new InventoryMovement());
         when(productRepository.findById(productId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> movementService.registerMovement(input))
@@ -184,12 +234,12 @@ class InventoryMovementServiceImplTest {
     @DisplayName("Should throw NotFoundException when supplier is not found for movement")
     void registerMovement_whenSupplierNotFound_shouldThrowNotFoundException() {
         CreateInventoryMovementInput input = new CreateInventoryMovementInput();
-        input.setProductId(productId);
+        input.setWarehouseId(warehouseId);
         input.setSupplierId(supplierId);
         input.setMovementType(MovementType.ENTRY);
-        input.setQuantity(5);
+        input.setItems(List.of(buildItem(5, null)));
 
-        when(productRepository.findById(productId)).thenReturn(Optional.of(product));
+        when(warehouseRepository.findById(warehouseId)).thenReturn(Optional.of(warehouse));
         when(supplierRepository.findById(supplierId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> movementService.registerMovement(input))

@@ -15,6 +15,7 @@ public interface ProductMapper {
 
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "category", ignore = true)
+    @Mapping(target = "brand", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)
@@ -25,12 +26,15 @@ public interface ProductMapper {
 
     @Mapping(target = "categoryId", source = "category.id")
     @Mapping(target = "categoryName", source = "category.name")
+    @Mapping(target = "brandId", source = "brand.id")
+    @Mapping(target = "brandName", source = "brand.name")
     @Mapping(target = "isLowStock", expression = "java(entity.getStock() != null && entity.getMinStock() != null && entity.getStock() <= entity.getMinStock())")
     ProductOutput toOutput(Product entity);
 
     List<ProductOutput> toOutputList(List<Product> entities);
 
     @Mapping(target = "category", ignore = true)
+    @Mapping(target = "brand", ignore = true)
     @Mapping(target = "createdAt", ignore = true)
     @Mapping(target = "createdBy", ignore = true)
     @Mapping(target = "updatedAt", ignore = true)

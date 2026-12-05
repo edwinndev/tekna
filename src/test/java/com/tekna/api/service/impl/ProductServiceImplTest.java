@@ -8,9 +8,11 @@ import com.tekna.api.dto.CreateProductInput;
 import com.tekna.api.dto.ProductFilterInput;
 import com.tekna.api.dto.ProductOutput;
 import com.tekna.api.dto.UpdateProductInput;
+import com.tekna.api.entity.Brand;
 import com.tekna.api.entity.Category;
 import com.tekna.api.entity.Product;
 import com.tekna.api.mapper.ProductMapper;
+import com.tekna.api.repository.BrandRepository;
 import com.tekna.api.repository.CategoryRepository;
 import com.tekna.api.repository.ProductRepository;
 import com.tekna.api.security.UserContext;
@@ -48,6 +50,9 @@ class ProductServiceImplTest {
 
     @Mock
     private CategoryRepository categoryRepository;
+
+    @Mock
+    private BrandRepository brandRepository;
 
     @Mock
     private ProductMapper productMapper;

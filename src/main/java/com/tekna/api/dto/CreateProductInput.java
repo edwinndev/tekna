@@ -17,6 +17,8 @@ public class CreateProductInput {
 
     private UUID categoryId;
 
+    private UUID brandId;
+
     @NotBlank(message = "SKU is required")
     @Size(max = 50, message = "SKU cannot exceed 50 characters")
     private String sku;

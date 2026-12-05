@@ -4,8 +4,8 @@ import com.tekna.api.entity.MovementType;
 import lombok.Getter;
 import lombok.Setter;
 
-import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 @Getter
@@ -13,17 +13,18 @@ import java.util.UUID;
 public class InventoryMovementOutput {
 
     private UUID id;
-    private UUID productId;
-    private String productName;
-    private String productSku;
     private UUID supplierId;
     private String supplierName;
+    private UUID warehouseId;
+    private String warehouseName;
+    private UUID userId;
+    private String username;
     private MovementType movementType;
-    private Integer quantity;
-    private Integer previousStock;
-    private Integer newStock;
-    private BigDecimal unitPrice;
     private String documentNumber;
+    private Instant movementDate;
     private String reason;
+    private String notes;
+    private List<StockMovementOutput> items;
     private Instant createdAt;
+    private Instant updatedAt;
 }

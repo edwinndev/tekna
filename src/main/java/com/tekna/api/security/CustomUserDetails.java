@@ -1,6 +1,5 @@
 package com.tekna.api.security;
 
-import com.tekna.api.entity.Role;
 import com.tekna.api.entity.User;
 import lombok.Getter;
 import org.springframework.security.core.GrantedAuthority;
@@ -17,7 +16,7 @@ public class CustomUserDetails implements UserDetails {
     private final UUID id;
     private final String username;
     private final String password;
-    private final Role role;
+    private final String role;
     private final boolean active;
     private final Collection<? extends GrantedAuthority> authorities;
 
@@ -25,9 +24,9 @@ public class CustomUserDetails implements UserDetails {
         this.id = user.getId();
         this.username = user.getUsername();
         this.password = user.getPassword();
-        this.role = user.getRole();
+        this.role = user.getRole() != null ? user.getRole().getName() : "AUDITOR";
         this.active = Boolean.TRUE.equals(user.getIsActive());
-        this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + user.getRole().name()));
+        this.authorities = List.of(new SimpleGrantedAuthority("ROLE_" + this.role));
     }
 
     @Override

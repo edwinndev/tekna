@@ -1,6 +1,5 @@
 package com.tekna.api.dto;
 
-import com.tekna.api.entity.Role;
 import lombok.Getter;
 import lombok.Setter;
 
@@ -12,10 +11,12 @@ import java.util.UUID;
 public class UserOutput {
 
     private UUID id;
+    private UUID roleId;
+    private String roleName;
+    private String role;
     private String username;
     private String firstName;
     private String lastName;
-    private Role role;
     private Boolean isActive;
     private Instant createdAt;
     private Instant updatedAt;

@@ -2,10 +2,13 @@ package com.tekna.api.service.impl;
 
 import com.tekna.api.dto.InventoryMovementFilterInput;
 import com.tekna.api.dto.ProductFilterInput;
+import com.tekna.api.entity.Brand;
 import com.tekna.api.entity.Category;
 import com.tekna.api.entity.InventoryMovement;
 import com.tekna.api.entity.MovementType;
 import com.tekna.api.entity.Product;
+import com.tekna.api.entity.StockMovement;
+import com.tekna.api.entity.Warehouse;
 import com.tekna.api.repository.InventoryMovementRepository;
 import com.tekna.api.repository.ProductRepository;
 import org.junit.jupiter.api.BeforeEach;
@@ -47,26 +50,43 @@ class ReportServiceImplTest {
         Category category = new Category();
         category.setName("Periféricos");
 
+        Brand brand = new Brand();
+        brand.setName("Logitech");
+
+        Warehouse warehouse = new Warehouse();
+        warehouse.setCode("ALM-CENTRAL");
+        warehouse.setName("Almacén central");
+
         product = new Product();
         product.setId(UUID.randomUUID());
         product.setSku("MOU-LOG-G502");
         product.setName("Logitech G502 Hero");
         product.setCategory(category);
+        product.setBrand(brand);
         product.setPrice(BigDecimal.valueOf(389.90));
         product.setStock(2);
         product.setMinStock(5);
 
         movement = new InventoryMovement();
         movement.setId(UUID.randomUUID());
-        movement.setProduct(product);
+        movement.setWarehouse(warehouse);
         movement.setMovementType(MovementType.ENTRY);
-        movement.setQuantity(10);
-        movement.setPreviousStock(0);
-        movement.setNewStock(10);
-        movement.setUnitPrice(BigDecimal.valueOf(250.00));
         movement.setDocumentNumber("F001-001");
+        movement.setMovementDate(Instant.now());
         movement.setReason("Lote inicial");
         movement.setCreatedAt(Instant.now());
+
+        StockMovement item = new StockMovement();
+        item.setId(UUID.randomUUID());
+        item.setInventoryMovement(movement);
+        item.setProduct(product);
+        item.setWarehouse(warehouse);
+        item.setQuantity(10);
+        item.setPreviousStock(0);
+        item.setNewStock(10);
+        item.setUnitPrice(BigDecimal.valueOf(250.00));
+
+        movement.setItems(List.of(item));
     }
 
     @Test
@@ -78,7 +98,6 @@ class ReportServiceImplTest {
         byte[] result = reportService.exportProductsToExcel(new ProductFilterInput());
 
         assertThat(result).isNotNull().isNotEmpty();
-        // Check for standard ZIP (OOXML) file signature: PK (0x50, 0x4B)
         assertThat(result[0]).isEqualTo((byte) 0x50);
         assertThat(result[1]).isEqualTo((byte) 0x4B);
     }

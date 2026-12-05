@@ -33,6 +33,10 @@ public final class ProductSpecification {
                 predicates.add(cb.equal(root.get("category").get("id"), filter.getCategoryId()));
             }
 
+            if (filter.getBrandId() != null) {
+                predicates.add(cb.equal(root.get("brand").get("id"), filter.getBrandId()));
+            }
+
             if (Boolean.TRUE.equals(filter.getLowStockOnly())) {
                 predicates.add(cb.lessThanOrEqualTo(root.get("stock"), root.get("minStock")));
             }

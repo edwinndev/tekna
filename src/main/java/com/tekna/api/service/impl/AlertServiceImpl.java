@@ -5,6 +5,8 @@ import com.tekna.api.common.pagination.PageOutput;
 import com.tekna.api.common.pagination.SearchInput;
 import com.tekna.api.dto.AlertFilterInput;
 import com.tekna.api.dto.AlertOutput;
+import com.tekna.api.dto.CreateAlertInput;
+import com.tekna.api.dto.UpdateAlertInput;
 import com.tekna.api.entity.Alert;
 import com.tekna.api.entity.AlertStatus;
 import com.tekna.api.entity.Product;
@@ -25,6 +27,7 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 
@@ -39,6 +42,41 @@ public class AlertServiceImpl implements AlertService {
     private final AlertRepository alertRepository;
     private final ProductRepository productRepository;
     private final AlertMapper alertMapper;
+
+    @Override
+    @Transactional
+    public AlertOutput create(CreateAlertInput input) {
+        log.info("Creating stock alert for product id: {}", input.getProductId());
+
+        Product product = productRepository.findById(input.getProductId())
+                .orElseThrow(() -> new NotFoundException("Product not found with id: " + input.getProductId()));
+
+        Alert alert = alertMapper.toEntity(input);
+        alert.setProduct(product);
+        alert.setStatus(input.getStatus() != null ? input.getStatus() : AlertStatus.PENDING);
+
+        UUID currentUserId = UserContext.getUserId();
+        alert.setCreatedBy(currentUserId != null ? currentUserId : SYSTEM_ALERT_USER_ID);
+
+        Alert savedAlert = alertRepository.save(alert);
+        return alertMapper.toOutput(savedAlert);
+    }
+
+    @Override
+    @Transactional
+    public AlertOutput update(UpdateAlertInput input) {
+        log.info("Updating alert with id: {}", input.getId());
+
+        Alert alert = alertRepository.findById(input.getId())
+                .orElseThrow(() -> new NotFoundException("Alert not found with id: " + input.getId()));
+
+        alertMapper.updateEntityFromInput(input, alert);
+        UUID currentUserId = UserContext.getUserId();
+        alert.setUpdatedBy(currentUserId != null ? currentUserId : SYSTEM_ALERT_USER_ID);
+
+        Alert updatedAlert = alertRepository.save(alert);
+        return alertMapper.toOutput(updatedAlert);
+    }
 
     @Override
     public AlertOutput getById(UUID id) {
@@ -77,6 +115,20 @@ public class AlertServiceImpl implements AlertService {
                 page.getSize(),
                 page.getNumber()
         );
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID id) {
+        log.info("Soft deleting alert with id: {}", id);
+
+        Alert alert = alertRepository.findById(id)
+                .orElseThrow(() -> new NotFoundException("Alert not found with id: " + id));
+
+        alert.setDeletedAt(Instant.now());
+        UUID currentUserId = UserContext.getUserId();
+        alert.setDeletedBy(currentUserId != null ? currentUserId : SYSTEM_ALERT_USER_ID);
+        alertRepository.save(alert);
     }
 
     @Override

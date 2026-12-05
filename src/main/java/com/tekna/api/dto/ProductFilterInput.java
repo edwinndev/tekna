@@ -12,5 +12,6 @@ public class ProductFilterInput {
     private String name;
     private String sku;
     private UUID categoryId;
+    private UUID brandId;
     private Boolean lowStockOnly;
 }

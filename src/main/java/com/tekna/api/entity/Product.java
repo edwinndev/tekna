@@ -13,6 +13,7 @@ import lombok.Setter;
 import org.hibernate.annotations.NotFound;
 import org.hibernate.annotations.NotFoundAction;
 import org.hibernate.annotations.SQLRestriction;
+
 import java.math.BigDecimal;
 
 @Getter
@@ -26,6 +27,11 @@ public class Product extends BaseEntity {
     @JoinColumn(name = "category_id")
     @NotFound(action = NotFoundAction.IGNORE)
     private Category category;
+
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "brand_id")
+    @NotFound(action = NotFoundAction.IGNORE)
+    private Brand brand;
 
     @Column(name = "sku", nullable = false, unique = true, length = 50)
     private String sku;

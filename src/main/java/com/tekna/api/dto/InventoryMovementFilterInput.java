@@ -13,7 +13,10 @@ public class InventoryMovementFilterInput {
 
     private UUID productId;
     private UUID supplierId;
+    private UUID warehouseId;
+    private UUID userId;
     private MovementType movementType;
+    private String documentNumber;
     private Instant startDate;
     private Instant endDate;
 }
